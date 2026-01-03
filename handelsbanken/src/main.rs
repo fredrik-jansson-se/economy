@@ -11,6 +11,9 @@ struct Opts {
     /// for data
     #[clap(long, default_value_t = 15)]
     starting_rows: usize,
+    /// Append to output file
+    #[clap(long, default_value_t = false)]
+    append: bool,
 }
 
 fn main() -> anyhow::Result<()> {
@@ -75,10 +78,15 @@ fn main() -> anyhow::Result<()> {
             amount,
         });
     }
-    let w = std::fs::OpenOptions::new()
-        .write(true)
-        .create(true)
-        .open(&opts.output)?;
+    let mut w = std::fs::OpenOptions::new();
+    w.write(true).create(true);
+    if opts.append {
+        w.append(true)
+    } else {
+        w.truncate(true)
+    };
+    let w = w.open(&opts.output)?;
     economy_import_format::store_transactions(w, &transactions);
+    println!("Wrote {} transactions", transactions.len());
     Ok(())
 }
